@@ -1,0 +1,174 @@
+body {
+  font-family: Arial, sans-serif;
+  background: #f5f7fb;
+  padding: 30px;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.container {
+  display: flex;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.left,
+.center,
+.right {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.left {
+  min-width: 315px;
+}
+
+.center {
+  min-width: 500px;
+}
+
+.right {
+  min-width: 240px;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  border: 1px solid #ccc;
+  padding: 5px;
+  text-align: center;
+}
+
+input {
+  width: 60px;
+}
+
+button {
+  margin-top: 10px;
+  padding: 8px 15px;
+  cursor: pointer;
+  margin-right: 8px;
+}
+
+#loss {
+  font-size: 28px;
+  font-weight: bold;
+  color: #111827;
+}
+
+#log {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  min-height: 180px;
+}
+
+.info {
+  margin-top: 20px;
+  line-height: 1.8;
+}
+
+.wColor {
+  color: #2563eb;
+  font-weight: bold;
+}
+
+.bColor {
+  color: #e11d48;
+  font-weight: bold;
+}
+
+.network-line {
+  stroke: #8d8d8d;
+  stroke-width: 2;
+}
+
+.neuron {
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18));
+}
+
+.node-value {
+  fill: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.layer-label {
+  fill: #111827;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.feature-label {
+  fill: #111827;
+  font-size: 14px;
+}
+
+.weight-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.signal-dot {
+  fill: #ffd54f;
+  stroke: #f59e0b;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.85));
+}
+
+.node-value-small { font-size: 12px; }
+.node-value-xsmall { font-size: 10px; }
+
+.right {
+  display: flex;
+  flex-direction: column;
+}
+
+.log-section {
+  margin-top: 18px;
+}
+
+#forwardLog,
+#backpropLog {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  min-height: 150px;
+  max-height: 210px;
+  overflow-y: auto;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.button-row button {
+  margin-top: 0;
+  margin-right: 0;
+}
+
+.backprop-btn {
+  background: #fff1f2;
+  border: 1px solid #fda4af;
+}
+
+.backprop-dot {
+  fill: #fb7185;
+  stroke: #e11d48;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px rgba(225, 29, 72, 0.8));
+}
