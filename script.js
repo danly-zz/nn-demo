@@ -2,28 +2,40 @@ const lr = 0.03;
 const NS = "http://www.w3.org/2000/svg";
 const NODE_R = 34;
 
+function round2(x) {
+  return Math.round((Number(x) + Number.EPSILON) * 100) / 100;
+}
+
+function add2(...nums) {
+  return round2(nums.reduce((sum, n) => sum + Number(n), 0));
+}
+
+function mul2(a, b) {
+  return round2(Number(a) * Number(b));
+}
+
 let w = {
-  w1: Math.random(),
-  w2: Math.random(),
-  w3: Math.random(),
-  w4: Math.random(),
-  w5: Math.random(),
-  w6: Math.random(),
-  w7: Math.random(),
-  w8: Math.random()
+  w1: round2(Math.random()),
+  w2: round2(Math.random()),
+  w3: round2(Math.random()),
+  w4: round2(Math.random()),
+  w5: round2(Math.random()),
+  w6: round2(Math.random()),
+  w7: round2(Math.random()),
+  w8: round2(Math.random())
 };
 
 let b = {
-  b1: Math.random(),
-  b2: Math.random(),
-  b3: Math.random()
+  b1: round2(Math.random()),
+  b2: round2(Math.random()),
+  b3: round2(Math.random())
 };
 
 let networkUI = null;
 let isAnimating = false;
 
 function relu(x) {
-  return Math.max(0, x);
+  return round2(Math.max(0, Number(x)));
 }
 
 function formatValue(v) {
@@ -43,10 +55,10 @@ function getData() {
     if (vals.every(v => v !== "")) {
       data.push({
         rowIndex: i,
-        x1: parseFloat(vals[0]),
-        x2: parseFloat(vals[1]),
-        x3: parseFloat(vals[2]),
-        y: parseFloat(vals[3])
+        x1: round2(parseFloat(vals[0])),
+        x2: round2(parseFloat(vals[1])),
+        x3: round2(parseFloat(vals[2])),
+        y: round2(parseFloat(vals[3]))
       });
     }
   }
@@ -55,13 +67,29 @@ function getData() {
 }
 
 function computeForward(d) {
-  const z1 = d.x1 * w.w1 + d.x2 * w.w3 + d.x3 * w.w5 + b.b1;
-  const z2 = d.x1 * w.w2 + d.x2 * w.w4 + d.x3 * w.w6 + b.b2;
+  const x1w1 = mul2(d.x1, w.w1);
+  const x2w3 = mul2(d.x2, w.w3);
+  const x3w5 = mul2(d.x3, w.w5);
+  const z1 = add2(x1w1, x2w3, x3w5, b.b1);
   const h1 = relu(z1);
+
+  const x1w2 = mul2(d.x1, w.w2);
+  const x2w4 = mul2(d.x2, w.w4);
+  const x3w6 = mul2(d.x3, w.w6);
+  const z2 = add2(x1w2, x2w4, x3w6, b.b2);
   const h2 = relu(z2);
-  const z3 = h1 * w.w7 + h2 * w.w8 + b.b3;
+
+  const h1w7 = mul2(h1, w.w7);
+  const h2w8 = mul2(h2, w.w8);
+  const z3 = add2(h1w7, h2w8, b.b3);
   const o = relu(z3);
-  return { z1, z2, z3, h1, h2, o };
+
+  return {
+    x1w1, x2w3, x3w5,
+    x1w2, x2w4, x3w6,
+    h1w7, h2w8,
+    z1, z2, z3, h1, h2, o
+  };
 }
 
 function updateLoss() {
@@ -70,11 +98,13 @@ function updateLoss() {
 
   data.forEach(d => {
     const { o } = computeForward(d);
-    loss += (o - d.y) ** 2;
+    const diff = round2(o - d.y);
+    const sampleLoss = round2(diff * diff);
+    loss = round2(loss + sampleLoss);
   });
 
-  loss /= data.length || 1;
-  document.getElementById("loss").innerText = loss.toFixed(4);
+  const avgLoss = data.length ? round2(loss / data.length) : 0;
+  document.getElementById("loss").innerText = avgLoss.toFixed(2);
 }
 
 function clearNeuronValues() {
@@ -241,34 +271,51 @@ async function forward() {
 
 function applyTrainingStep(sample) {
   const { z1, z2, z3, h1, h2, o } = computeForward(sample);
-  const dLoss_do = 2 * (o - sample.y);
+  const diffOut = round2(o - sample.y);
+  const dLoss_do = round2(2 * diffOut);
   const dReluOut = z3 > 0 ? 1 : 0;
-  const gradOut = dLoss_do * dReluOut;
+  const gradOut = round2(dLoss_do * dReluOut);
 
   const old = {
     ...w,
     ...b
   };
 
-  w.w7 -= lr * gradOut * h1;
-  w.w8 -= lr * gradOut * h2;
-  b.b3 -= lr * gradOut;
+  const gradW7 = mul2(gradOut, h1);
+  const gradW8 = mul2(gradOut, h2);
+  const gradB3 = gradOut;
 
-  const gradH1 = gradOut * old.w7 * (z1 > 0 ? 1 : 0);
-  const gradH2 = gradOut * old.w8 * (z2 > 0 ? 1 : 0);
+  w.w7 = round2(w.w7 - mul2(lr, gradW7));
+  w.w8 = round2(w.w8 - mul2(lr, gradW8));
+  b.b3 = round2(b.b3 - mul2(lr, gradB3));
 
-  w.w1 -= lr * gradH1 * sample.x1;
-  w.w3 -= lr * gradH1 * sample.x2;
-  w.w5 -= lr * gradH1 * sample.x3;
-  b.b1 -= lr * gradH1;
+  const gradH1 = round2(mul2(gradOut, old.w7) * (z1 > 0 ? 1 : 0));
+  const gradH2 = round2(mul2(gradOut, old.w8) * (z2 > 0 ? 1 : 0));
 
-  w.w2 -= lr * gradH2 * sample.x1;
-  w.w4 -= lr * gradH2 * sample.x2;
-  w.w6 -= lr * gradH2 * sample.x3;
-  b.b2 -= lr * gradH2;
+  const gradW1 = mul2(gradH1, sample.x1);
+  const gradW3 = mul2(gradH1, sample.x2);
+  const gradW5 = mul2(gradH1, sample.x3);
+  const gradB1 = gradH1;
+
+  const gradW2 = mul2(gradH2, sample.x1);
+  const gradW4 = mul2(gradH2, sample.x2);
+  const gradW6 = mul2(gradH2, sample.x3);
+  const gradB2 = gradH2;
+
+  w.w1 = round2(w.w1 - mul2(lr, gradW1));
+  w.w3 = round2(w.w3 - mul2(lr, gradW3));
+  w.w5 = round2(w.w5 - mul2(lr, gradW5));
+  b.b1 = round2(b.b1 - mul2(lr, gradB1));
+
+  w.w2 = round2(w.w2 - mul2(lr, gradW2));
+  w.w4 = round2(w.w4 - mul2(lr, gradW4));
+  w.w6 = round2(w.w6 - mul2(lr, gradW6));
+  b.b2 = round2(b.b2 - mul2(lr, gradB2));
 
   return {
     forward: { z1, z2, z3, h1, h2, o },
+    diffOut,
+    dLoss_do,
     gradOut,
     gradH1,
     gradH2,
@@ -282,21 +329,21 @@ function applyTrainingStep(sample) {
 
 function buildBackpropSummary(sample, result) {
   return [
-    `row ${sample.rowIndex}: y_hat=${result.forward.o.toFixed(4)}, target=${sample.y.toFixed(4)}`,
-    `output gradient = ${result.gradOut.toFixed(4)}`,
-    `hidden gradients = [${result.gradH1.toFixed(4)}, ${result.gradH2.toFixed(4)}]`,
+    `row ${sample.rowIndex}: y_hat=${result.forward.o.toFixed(2)}, target=${sample.y.toFixed(2)}`,
+    `output gradient = ${result.gradOut.toFixed(2)}`,
+    `hidden gradients = [${result.gradH1.toFixed(2)}, ${result.gradH2.toFixed(2)}]`,
     "",
-    `w7: ${result.old.w7.toFixed(4)} -> ${w.w7.toFixed(4)}`,
-    `w8: ${result.old.w8.toFixed(4)} -> ${w.w8.toFixed(4)}`,
-    `b3: ${result.old.b3.toFixed(4)} -> ${b.b3.toFixed(4)}`,
-    `w1: ${result.old.w1.toFixed(4)} -> ${w.w1.toFixed(4)}`,
-    `w2: ${result.old.w2.toFixed(4)} -> ${w.w2.toFixed(4)}`,
-    `w3: ${result.old.w3.toFixed(4)} -> ${w.w3.toFixed(4)}`,
-    `w4: ${result.old.w4.toFixed(4)} -> ${w.w4.toFixed(4)}`,
-    `w5: ${result.old.w5.toFixed(4)} -> ${w.w5.toFixed(4)}`,
-    `w6: ${result.old.w6.toFixed(4)} -> ${w.w6.toFixed(4)}`,
-    `b1: ${result.old.b1.toFixed(4)} -> ${b.b1.toFixed(4)}`,
-    `b2: ${result.old.b2.toFixed(4)} -> ${b.b2.toFixed(4)}`
+    `w7: ${result.old.w7.toFixed(2)} -> ${w.w7.toFixed(2)}`,
+    `w8: ${result.old.w8.toFixed(2)} -> ${w.w8.toFixed(2)}`,
+    `b3: ${result.old.b3.toFixed(2)} -> ${b.b3.toFixed(2)}`,
+    `w1: ${result.old.w1.toFixed(2)} -> ${w.w1.toFixed(2)}`,
+    `w2: ${result.old.w2.toFixed(2)} -> ${w.w2.toFixed(2)}`,
+    `w3: ${result.old.w3.toFixed(2)} -> ${w.w3.toFixed(2)}`,
+    `w4: ${result.old.w4.toFixed(2)} -> ${w.w4.toFixed(2)}`,
+    `w5: ${result.old.w5.toFixed(2)} -> ${w.w5.toFixed(2)}`,
+    `w6: ${result.old.w6.toFixed(2)} -> ${w.w6.toFixed(2)}`,
+    `b1: ${result.old.b1.toFixed(2)} -> ${b.b1.toFixed(2)}`,
+    `b2: ${result.old.b2.toFixed(2)} -> ${b.b2.toFixed(2)}`
   ].join("\n");
 }
 
